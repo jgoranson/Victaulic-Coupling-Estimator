@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Victaulic Coupling Estimator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --or:#F58220;--bk:#000;--wh:#fff;
+  --g90:#1A1A1A;--g80:#2E2E2E;--g60:#555;--g40:#888;--g30:#BBB;--g15:#E0E0E0;--g10:#F0F0F0;--g05:#F7F7F7;
+  --gr:#2E7D32;--gr-lt:#E8F5E9;--bl:#1565C0;--pu:#7B1FA2;--am:#F9A825;--rd:#E65100;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--g10);color:var(--bk);min-height:100vh;font-size:14px}
+
+/* ── HEADER ── */
+header{background:var(--bk);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--or);position:sticky;top:0;z-index:300}
+.logo-name{font-weight:900;font-size:18px;color:var(--wh);letter-spacing:2px;text-transform:uppercase}
+.logo-bar{height:2px;background:var(--or);margin-top:2px}
+.logo-sub{font-size:9px;color:var(--g30);margin-top:2px;letter-spacing:1px}
+.hdr-r{text-align:right}
+.hdr-badge{display:inline-block;background:var(--or);color:var(--wh);font-weight:700;font-size:10px;padding:2px 8px;letter-spacing:1px;text-transform:uppercase}
+.hdr-sub{color:var(--g30);font-size:9px;margin-top:2px}
+
+/* ── HERO ── */
+.hero{background:var(--g90);padding:8px 16px;border-bottom:1px solid #333}
+.hero h1{font-size:13px;font-weight:700;color:var(--wh);text-transform:uppercase;letter-spacing:1px;line-height:1.3}
+.hero p{color:var(--g30);font-size:10px;margin-top:2px;line-height:1.4}
+
+/* ── LAYOUT: side-by-side on desktop, stacked on mobile ── */
+.shell{display:flex;flex-direction:column;max-width:1600px;margin:0 auto}
+@media(min-width:900px){
+  .shell{flex-direction:row;min-height:calc(100vh - 86px)}
+  .left-panel{width:360px;min-width:320px;flex-shrink:0}
+  .right-panel{flex:1}
+}
+
+/* ── LEFT PANEL ── */
+.left-panel{background:var(--wh);border-right:1px solid var(--g15);padding:12px 14px 40px}
+.sec-head{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--or);margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid var(--g10)}
+.field{margin-bottom:10px}
+label{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--g60);margin-bottom:3px}
+input[type="number"],input[type="text"],select{width:100%;padding:7px 8px;border:1px solid #ccc;border-radius:3px;font-family:Arial,Helvetica,sans-serif;font-size:13px;background:var(--g05);color:var(--bk);appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent}
+input[type="number"]:focus,input[type="text"]:focus,select:focus{outline:none;border-color:var(--or);background:var(--wh)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%23555'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px}
+.hint{font-size:9px;color:var(--g40);margin-top:2px;font-style:italic;line-height:1.4}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+hr.div{border:none;border-top:1px solid var(--g10);margin:10px 0}
+
+/* ── CHECKBOXES ── */
+.cb-wrap{display:flex;flex-direction:column;gap:6px;margin-top:3px}
+.cb-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
+.cb-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--or);cursor:pointer;flex-shrink:0}
+.cb-row span{font-size:12px;color:var(--bk);line-height:1.3}
+
+/* ── TIME TABLE ── */
+.time-table{width:100%;border-collapse:collapse;font-size:11px}
+.time-table th{background:var(--g10);border-bottom:1px solid var(--g15);padding:4px 3px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--g60);text-align:center}
+.time-table th:first-child{text-align:left;padding-left:4px}
+.time-table td{padding:3px 2px;border-bottom:1px solid var(--g10);vertical-align:middle}
+.time-table td:first-child{font-weight:700;font-size:11px;padding-left:3px;white-space:nowrap;color:var(--bk)}
+.time-table .tcell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.time-table input{width:100%;padding:4px 2px;font-size:11px;text-align:center;border:1px solid #ccc;border-radius:2px;background:var(--g05);font-family:monospace;-webkit-tap-highlight-color:transparent}
+.time-table input.vic-t{border-color:var(--or);background:#fff8f0}
+.time-table input[type="number"]{font-family:Arial,Helvetica,sans-serif}
+.step-row{display:flex;gap:2px;width:100%}
+.sbtn{flex:1;padding:3px 0;font-size:13px;font-weight:700;line-height:1;border:1px solid #ccc;border-radius:2px;background:var(--g05);cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;color:var(--g60)}
+.sbtn:active{background:var(--g15)}
+.sbtn.vic-btn{border-color:var(--or);color:var(--or);background:#fff8f0}
+.sbtn.vic-btn:active{background:#ffe0b2}
+
+/* ── CALC BUTTON ── */
+.calc-btn{width:100%;margin-top:14px;padding:14px;background:var(--or);color:var(--wh);font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:1.5px;border:none;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.calc-btn:active{background:#d46e18}
+
+/* ── TABS ── */
+.tab-bar{display:flex;border-bottom:2px solid var(--g15);background:var(--wh);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab-btn{flex-shrink:0;padding:12px 18px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border:none;background:none;cursor:pointer;color:var(--g60);border-bottom:3px solid transparent;margin-bottom:-2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tab-btn.active{color:var(--or);border-bottom-color:var(--or)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* ── RIGHT PANEL ── */
+.right-panel{padding:16px 16px 48px;background:var(--g05)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;color:var(--g30);text-align:center;padding:24px}
+.empty-icon{font-size:48px;margin-bottom:16px}
+.empty-state p{font-size:13px;max-width:280px;line-height:1.6}
+
+/* ── TAGS ── */
+.tag{display:inline-block;font-size:9px;font-weight:700;padding:2px 5px;border-radius:2px;vertical-align:middle;letter-spacing:.3px}
+.t107{background:var(--or);color:var(--wh)}
+.t807{background:var(--bl);color:var(--wh)}
+.ttrd{background:var(--g80);color:var(--wh)}
+.tmch{background:var(--pu);color:var(--wh)}
+
+/* ── SUMMARY CARDS ── */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--wh);border-top:3px solid var(--or);padding:12px 12px 10px;box-shadow:0 1px 3px rgba(0,0,0,.07);border-radius:2px}
+.card.grn{border-top-color:var(--gr)}
+.card-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--g60);margin-bottom:4px}
+.card-val{font-size:22px;font-weight:900;color:var(--bk);line-height:1}
+.card.grn .card-val{color:var(--gr)}
+.card-sub{font-size:10px;color:var(--g40);margin-top:2px}
+
+/* ── SAVINGS BAR ── */
+.sbar{background:var(--gr-lt);border:1px solid #A5D6A7;border-left:5px solid var(--gr);padding:14px 16px;margin-bottom:16px;border-radius:2px}
+.sbar h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gr);margin-bottom:8px}
+.sb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:600px){.sb-grid{grid-template-columns:repeat(4,1fr)}}
+.sb-lbl{font-size:9px;color:var(--g60);text-transform:uppercase;letter-spacing:.6px}
+.sb-val{font-size:17px;font-weight:900;color:var(--gr)}
+.sb-sub{font-size:10px;color:var(--g60)}
+
+/* ── LEAK BLOCK ── */
+.leak-block{background:#FFF8E1;border:1px solid #FFE082;border-left:5px solid var(--am);padding:14px 16px;margin-bottom:16px;border-radius:2px}
+.leak-block h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--rd);margin-bottom:8px}
+.leak-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+@media(min-width:600px){.leak-grid{grid-template-columns:repeat(4,1fr)}}
+.lk-lbl{font-size:9px;color:var(--g60);text-transform:uppercase;letter-spacing:.6px}
+.lk-val{font-size:17px;font-weight:900;color:var(--rd)}
+.lk-val.good{color:var(--gr)}
+.lk-sub{font-size:10px;color:var(--g60)}
+.leak-form{padding-top:8px;border-top:1px solid #FFE082;font-size:10px;color:var(--g60);line-height:1.7}
+.leak-form strong{color:var(--bk)}
+
+/* ── MECH TEE CALLOUT ── */
+.mch-call{background:#F3E5F5;border:1px solid #CE93D8;border-left:5px solid var(--pu);padding:10px 14px;margin-bottom:16px;font-size:11px;line-height:1.7;color:#4A148C;border-radius:2px}
+
+/* ── ZONE ── */
+.zone-wrap{margin-bottom:16px}
+.zone-head{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--wh);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border-radius:2px 2px 0 0}
+.zone-head.we{background:#1565C0}.zone-head.dp{background:#4A148C}.zone-head.mr{background:#1B5E20}
+.zone-info{margin-left:auto;font-size:9px;color:rgba(255,255,255,.85);text-align:right;line-height:1.4}
+.chevron{font-size:10px;transition:transform .2s;margin-left:6px;flex-shrink:0}
+.zone-head.open .chevron{transform:rotate(180deg)}
+.zone-body{background:var(--wh);border:1px solid var(--g15);border-top:none;display:none;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.zone-body.open{display:block}
+
+/* ── COUPLING TABLE ── */
+.ct{width:100%;border-collapse:collapse;font-size:11px;min-width:560px}
+.ct thead tr{background:var(--g10);border-bottom:2px solid var(--or)}
+.ct th{padding:6px 7px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--g60)}
+.ct th.r,.ct td.r{text-align:right}.ct th.c,.ct td.c{text-align:center}
+.ct td{padding:6px 7px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.ct tr:last-child td{border-bottom:none}
+.ct-sz{font-weight:700;font-size:12px;white-space:nowrap}
+.ct-desc{font-size:10px;color:var(--g60);line-height:1.4}
+.ct-vic{color:var(--or);font-weight:700}
+.ct-save{color:var(--gr);font-weight:700}
+.ct-zero{color:var(--g30);font-style:italic;font-size:10px}
+.ct-foot{background:var(--g10);font-weight:700;border-top:2px solid var(--g15)}
+.ct-foot td{padding:7px 7px}
+
+/* ── GRAND TOTAL ── */
+.grand-wrap{background:var(--wh);border:1px solid var(--g15);margin-bottom:16px;border-radius:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.grand-head{background:var(--bk);color:var(--wh);padding:8px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px}
+
+/* ── MATH TAB ── */
+.math-sec{background:var(--wh);border:1px solid var(--g15);margin-bottom:16px;border-radius:2px}
+.math-head{background:var(--g90);color:var(--wh);padding:8px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.math-head span{font-size:10px;color:var(--g30);font-weight:400;text-transform:none;letter-spacing:0}
+.math-tbl{width:100%;border-collapse:collapse;font-size:11px;min-width:480px}
+.math-tbl th{padding:5px 8px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--g60);background:var(--g10);border-bottom:1px solid var(--g15)}
+.math-tbl th.r,.math-tbl td.r{text-align:right}
+.math-tbl td{padding:5px 8px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+.math-tbl tr:last-child td{border-bottom:none}
+.math-tbl tr:hover td{background:#fafafa}
+.math-tbl input[type="number"]{width:68px;padding:3px 5px;font-size:11px;text-align:right;border:1px solid #ccc;border-radius:2px;background:#fffde7}
+.math-grp td{background:var(--g10);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--g80);padding:5px 8px}
+.math-tot td{background:#fff8f0;font-weight:700;border-top:2px solid var(--or)}
+
+.notes{background:var(--wh);border:1px solid var(--g15);padding:12px 14px;font-size:10px;color:var(--g60);line-height:1.8;border-radius:2px;margin-bottom:16px}
+.notes strong{color:var(--bk)}
+.leg{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.leg-i{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--g60)}
+
+footer{background:var(--bk);border-top:3px solid var(--or);padding:10px 16px;font-size:10px;color:var(--g60);text-align:center;letter-spacing:.4px}
+footer strong{color:var(--g30)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo-name">Victaulic<sup style="font-size:9px;font-weight:400;color:var(--or);vertical-align:super">®</sup></div>
+    <div class="logo-bar"></div>
+    <div class="logo-sub">Grooved Mechanical Pipe Joining</div>
+  </div>
+  <div class="hdr-r">
+    <div class="hdr-badge">Coupling Estimator</div>
+    <div class="hdr-sub">Residential Tower · Vancouver, BC</div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Style 107V &amp; 807 — Labour &amp; Risk Savings</h1>
+  <p>Configure building, systems &amp; times. Drag sliders to scale all install times. Math tab shows every calculation line-by-line.</p>
+</div>
+
+<div class="shell">
+
+<!-- ══════ LEFT PANEL ══════ -->
+<aside class="left-panel">
+
+  <div class="sec-head">Building</div>
+
+  <div class="field">
+    <label for="bldgType">Building Type</label>
+    <select id="bldgType" onchange="onBldgChange()">
+      <option value="highrise">High-Rise (≥ 7 storeys)</option>
+      <option value="lowrise">Low-Rise / Mid-Rise (≤ 6 storeys)</option>
+    </select>
+  </div>
+
+  <div class="two-col">
+    <div class="field">
+      <label for="levels">Storeys</label>
+      <input type="number" id="levels" value="25" min="1" max="80" inputmode="numeric" onchange="onBldgChange()"/>
+    </div>
+    <div class="field" id="unitsGroup" style="display:none">
+      <label for="unitsFloor">Units / Floor</label>
+      <input type="number" id="unitsFloor" value="8" min="1" max="40" inputmode="numeric"/>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="pipeSystem">Pipe Systems</label>
+    <select id="pipeSystem" onchange="onSystemChange()">
+      <option value="domestic">Domestic Water Only</option>
+      <option value="hydro4">4-Pipe Hydronic (Htg + Clg)</option>
+      <option value="hydro2">2-Pipe Hydronic</option>
+      <option value="domestic_hydro4" selected>Domestic + 4-Pipe Hydronic</option>
+      <option value="domestic_hydro2">Domestic + 2-Pipe Hydronic</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Mechanical Outlet Tees</label>
+    <div class="cb-wrap">
+      <label class="cb-row">
+        <input type="checkbox" id="mechTeeHydro"/>
+        <span>Hydronic — use mechanical outlet tees</span>
+      </label>
+      <label class="cb-row">
+        <input type="checkbox" id="mechTeeDom"/>
+        <span>Domestic — use mechanical outlet tees</span>
+      </label>
+    </div>
+    <div class="hint">Mech outlet tee eliminates the grooved tee fitting + its 3 couplings + paired branch reducer.</div>
+  </div>
+
+  <hr class="div"/>
+  <div class="sec-head">Labour</div>
+  <div class="field">
+    <label for="burnRate">Burn Rate ($/hr per worker)</label>
+    <input type="number" id="burnRate" value="75" min="30" max="500" inputmode="decimal"/>
+  </div>
+
+  <hr class="div"/>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="sec-head" style="margin-bottom:0">Install Times per Coupling</div>
+    <button onclick="resetTimes()" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:4px 10px;background:var(--g10);border:1px solid var(--g15);border-radius:2px;cursor:pointer;color:var(--g60);-webkit-tap-highlight-color:transparent;touch-action:manipulation">↺ Reset to Field Data</button>
+  </div>
+
+  <!-- FIELD DATA REFERENCE -->
+  <div style="background:#fff8f0;border:1px solid #ffe0b2;border-left:3px solid var(--or);border-radius:2px;padding:8px 10px;margin-bottom:10px">
+    <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--or);margin-bottom:6px">Suggested Times — Field Data Anchors</div>
+    <table style="width:100%;border-collapse:collapse;font-size:10px">
+      <thead>
+        <tr style="border-bottom:1px solid #ffe0b2">
+          <th style="text-align:left;padding:2px 4px;font-weight:700;color:var(--g60);font-size:8px;text-transform:uppercase;letter-spacing:.6px">Size</th>
+          <th style="text-align:center;padding:2px 4px;font-weight:700;color:var(--g80);font-size:8px;text-transform:uppercase;letter-spacing:.6px">Trad (M:SS)</th>
+          <th style="text-align:center;padding:2px 4px;font-weight:700;color:var(--or);font-size:8px;text-transform:uppercase;letter-spacing:.6px">Vic (M:SS)</th>
+          <th style="text-align:center;padding:2px 4px;font-weight:700;color:var(--g60);font-size:8px;text-transform:uppercase;letter-spacing:.6px">W Trad</th>
+          <th style="text-align:center;padding:2px 4px;font-weight:700;color:var(--or);font-size:8px;text-transform:uppercase;letter-spacing:.6px">W Vic</th>
+        </tr>
+      </thead>
+      <tbody id="refTableBody"></tbody>
+    </table>
+    <div style="font-size:8px;color:var(--g40);margin-top:5px;font-style:italic">Based on field data. Other sizes interpolated linearly by pipe diameter.</div>
+  </div>
+
+  <div class="hint" style="margin-bottom:8px">Use <strong>+</strong> / <strong>−</strong> buttons under each cell to step by 5 seconds. W = workers per coupling.</div>
+
+  <div id="timingTableWrap"></div>
+
+  <hr class="div"/>
+
+  <!-- LEAK RISK -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div class="sec-head" style="margin-bottom:0">Leak Risk</div>
+    <label class="cb-row" style="gap:7px">
+      <input type="checkbox" id="showLeak" onchange="toggleLeak()" style="width:18px;height:18px;accent-color:var(--or)"/>
+      <span style="font-size:11px;color:var(--g60);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Include</span>
+    </label>
+  </div>
+  <div id="leakPanel" style="display:none">
+    <div class="hint" style="margin-bottom:8px">Expected cost = couplings × probability × repair cost</div>
+    <div class="two-col">
+      <div class="field"><label for="leakCost">Avg Repair ($)</label><input type="number" id="leakCost" value="8500" min="100" inputmode="decimal"/></div>
+      <div class="field"><label for="leakTrad">Trad Base Risk %</label><input type="number" id="leakTrad" value="10" min="0.1" max="100" step="0.1" inputmode="decimal"/></div>
+    </div>
+    <div class="two-col">
+      <div class="field"><label for="leakVic">Victaulic Risk %</label><input type="number" id="leakVic" value="1" min="0" max="100" step="0.1" inputmode="decimal"/></div>
+      <div class="field"><label for="leakPrem">Trad Premium %</label><input type="number" id="leakPrem" value="10" min="0" max="200" inputmode="decimal"/></div>
+    </div>
+  </div>
+
+  <hr class="div"/>
+  <button class="calc-btn" onclick="calculate()">▶  Calculate Estimate</button>
+
+</aside>
+
+<!-- ══════ RIGHT PANEL ══════ -->
+<main class="right-panel">
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🔩</div>
+    <p>Configure your building on the left and tap <strong>Calculate Estimate</strong> to generate the coupling schedule and labour savings.</p>
+  </div>
+  <div id="resultsWrap" style="display:none">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('results',this)">Results</button>
+      <button class="tab-btn" onclick="showTab('math',this)">Math</button>
+    </div>
+    <div id="tab-results" class="tab-pane active"></div>
+    <div id="tab-math"    class="tab-pane"></div>
+  </div>
+</main>
+
+</div><!-- shell -->
+
+<footer>
+  <strong>Victaulic Company</strong> · Style 107V QuickVic™ (Hydronic) · Style 807 (Domestic) · Estimates for planning purposes only
+</footer>
+
+<script>
+/* ═══════════════════════════════════
+   HELPERS — defined first so everything below can use them
+═══════════════════════════════════ */
+function minToMMSS(m){
+  m=Math.max(0,m);
+  const mins=Math.floor(m);
+  const secs=Math.round((m-mins)*60);
+  if(secs===60) return `${mins+1}:00`;
+  return `${mins}:${String(secs).padStart(2,'0')}`;
+}
+function mmssToMin(s){
+  s=(s||'').toString().trim();
+  if(!s.includes(':')) return Math.max(0,parseFloat(s)||0);
+  const p=s.split(':');
+  return Math.max(0,(parseInt(p[0])||0)+(parseInt(p[1])||0)/60);
+}
+function fixMMSS(input){
+  const m=mmssToMin(input.value);
+  input.value=minToMMSS(m);
+}
+function fmt$(n){return '$'+Math.round(n).toLocaleString()}
+function fmtH(h){return Math.round(h).toLocaleString()+' hrs'}
+
+/* ═══════════════════════════════════
+   DATA
+═══════════════════════════════════ */
+const ALL_SZ=['2"','2½"','3"','4"','6"','8"','10"'];
+const DOM_SZ=['2"','2½"','3"','4"'];
+const HYD_SZ=['2"','2½"','3"','4"','6"','8"','10"'];
+
+// Field-data anchors: 4" trad=2:30(2.50min) vic=0:27(0.45min) · 8" trad=6:05(6.083min) vic=1:15(1.25min)
+// Slope: trad=0.896min/in  vic=0.200min/in
+function _it(nom){return{trad:+(2.50+(nom-4)*0.896).toFixed(3),vic:+(0.45+(nom-4)*0.200).toFixed(3)}}
+const BASE={
+  '2"': {..._it(2),   tw:1,vw:1},
+  '2½"':{..._it(2.5),tw:1,vw:1},
+  '3"': {..._it(3),   tw:1,vw:1},
+  '4"': {trad:2.50,  vic:0.45,  tw:1,vw:1},
+  '6"': {trad:4.29,  vic:0.85,  tw:2,vw:1},
+  '8"': {trad:6.083, vic:1.25,  tw:2,vw:1},
+  '10"':{trad:7.875, vic:1.65,  tw:2,vw:1},
+};
+
+/* ═══════════════════════════════════
+   STEPPER — +/- 5 seconds per click
+═══════════════════════════════════ */
+function stepTime(inputEl, deltaSeconds){
+  const cur = mmssToMin(inputEl.value);
+  const next = Math.max(0, cur + deltaSeconds/60);
+  inputEl.value = minToMMSS(next);
+}
+
+/* ═══════════════════════════════════
+   RESET TO FIELD DATA
+═══════════════════════════════════ */
+function resetTimes(){
+  const sys   = document.getElementById('pipeSystem').value;
+  const sizes = getActiveSizes(sys);
+  sizes.forEach((sz, idx)=>{
+    const b = BASE[sz];
+    if(!b) return;
+    const tEl = document.getElementById(`tt_row_${idx}`);
+    const vEl = document.getElementById(`tv_row_${idx}`);
+    if(tEl) tEl.value = minToMMSS(b.trad);
+    if(vEl) vEl.value = minToMMSS(b.vic);
+    // worker inputs — use class selector within each row (still reliable)
+    const wrap = document.getElementById('timingTableWrap');
+    const rows = wrap.querySelectorAll('tr[data-sz]');
+    if(rows[idx]){
+      const wtEl = rows[idx].querySelector('.t-wt');
+      const wvEl = rows[idx].querySelector('.t-wv');
+      if(wtEl) wtEl.value = b.tw;
+      if(wvEl) wvEl.value = b.vw;
+    }
+  });
+}
+
+/* ═══════════════════════════════════
+   REFERENCE TABLE — shows field data
+═══════════════════════════════════ */
+function buildRefTable(){
+  const sys   = document.getElementById('pipeSystem').value;
+  const sizes = getActiveSizes(sys);
+  const tbody = document.getElementById('refTableBody');
+  if(!tbody) return;
+  tbody.innerHTML = sizes.map(sz=>{
+    const b = BASE[sz];
+    return `<tr>
+      <td style="padding:2px 4px;font-weight:700;font-size:10px">${sz}</td>
+      <td style="text-align:center;padding:2px 4px;font-family:monospace;font-size:10px;color:var(--g80)">${minToMMSS(b.trad)}</td>
+      <td style="text-align:center;padding:2px 4px;font-family:monospace;font-size:10px;color:var(--or);font-weight:700">${minToMMSS(b.vic)}</td>
+      <td style="text-align:center;padding:2px 4px;font-size:10px;color:var(--g60)">${b.tw}</td>
+      <td style="text-align:center;padding:2px 4px;font-size:10px;color:var(--or)">${b.vw}</td>
+    </tr>`;
+  }).join('');
+}
+
+function attachSliders(){
+  // no-op — sliders removed, kept for compatibility
+}
+
+/* ═══════════════════════════════════
+   TIMING TABLE
+═══════════════════════════════════ */
+function getActiveSizes(sys){
+  const d=sys.includes('domestic')||sys==='domestic';
+  const h=sys.includes('hydro');
+  if(d&&h) return ALL_SZ;
+  if(h)    return HYD_SZ;
+  return DOM_SZ;
+}
+function prodBadge(sz,sys){
+  const d=sys.includes('domestic')||sys==='domestic', h=sys.includes('hydro');
+  const iD=DOM_SZ.includes(sz), iH=HYD_SZ.includes(sz);
+  if(d&&h&&iD&&iH) return '<span class="tag t107">107V</span><br><span class="tag t807">807</span>';
+  if(h&&iH)        return '<span class="tag t107">107V</span>';
+  return '<span class="tag t807">807</span>';
+}
+
+function renderTimingTable(){
+  const sys=document.getElementById('pipeSystem').value;
+  const sizes=getActiveSizes(sys);
+  const wrap=document.getElementById('timingTableWrap');
+
+  // preserve existing user edits
+  const prev={};
+  wrap.querySelectorAll('tr[data-sz]').forEach(tr=>{
+    prev[tr.dataset.sz]={
+      t:tr.querySelector('.t-t').value,
+      v:tr.querySelector('.t-v').value,
+      wt:tr.querySelector('.t-wt').value,
+      wv:tr.querySelector('.t-wv').value
+    };
+  });
+
+  let h=`<table class="time-table"><thead><tr>
+    <th style="text-align:left">Size</th>
+    <th>Trad<br><small style="font-weight:400;font-size:8px">M:SS</small></th>
+    <th>W<br><small style="font-weight:400;font-size:8px;color:var(--g40)">Trad</small></th>
+    <th style="border-left:2px solid var(--or)">Vic<br><small style="font-weight:400;font-size:8px">M:SS</small></th>
+    <th>W<br><small style="font-weight:400;font-size:8px;color:var(--or)">Vic</small></th>
+    <th>Product</th>
+  </tr></thead><tbody>`;
+
+  sizes.forEach((sz,idx)=>{
+    const b=BASE[sz]||BASE['4"'];
+    const p=prev[sz];
+    const tv=p?p.t:minToMMSS(b.trad);
+    const vv=p?p.v:minToMMSS(b.vic);
+    const wt=p?p.wt:b.tw;
+    const wv=p?p.wv:b.vw;
+    const wtbg=parseInt(wt)>=2?'background:#fff8f0':'';
+    const wvbg=parseInt(wv)>=2?'background:#fff3e0;border-color:var(--or)':'';
+    const tid=`tt_row_${idx}`;
+    const vid=`tv_row_${idx}`;
+    h+=`<tr data-sz="${sz}">
+      <td style="font-weight:700;font-size:11px;white-space:nowrap">${sz}</td>
+      <td>
+        <div class="tcell">
+          <input type="text" id="${tid}" class="t-t" value="${tv}" onblur="fixMMSS(this)"
+            style="border:1px solid #ccc;width:100%;padding:3px 2px;font-size:11px;text-align:center;border-radius:2px;background:var(--g05);font-family:monospace"/>
+          <div class="step-row">
+            <button class="sbtn" onclick="stepTime(document.getElementById('${tid}'),5)" title="+5 sec">+</button>
+            <button class="sbtn" onclick="stepTime(document.getElementById('${tid}'),-5)" title="−5 sec">−</button>
+          </div>
+        </div>
+      </td>
+      <td><input type="number" class="t-wt" value="${wt}" min="1" max="4" inputmode="numeric"
+        style="width:100%;padding:3px 2px;font-size:11px;text-align:center;border-radius:2px;${wtbg};border:1px solid #ccc"/></td>
+      <td style="border-left:2px solid var(--or)">
+        <div class="tcell">
+          <input type="text" id="${vid}" class="t-v" value="${vv}" onblur="fixMMSS(this)"
+            style="border:1px solid var(--or);width:100%;padding:3px 2px;font-size:11px;text-align:center;border-radius:2px;background:#fff8f0;font-family:monospace"/>
+          <div class="step-row">
+            <button class="sbtn vic-btn" onclick="stepTime(document.getElementById('${vid}'),5)" title="+5 sec">+</button>
+            <button class="sbtn vic-btn" onclick="stepTime(document.getElementById('${vid}'),-5)" title="−5 sec">−</button>
+          </div>
+        </div>
+      </td>
+      <td><input type="number" class="t-wv" value="${wv}" min="1" max="4" inputmode="numeric"
+        style="width:100%;padding:3px 2px;font-size:11px;text-align:center;border-radius:2px;${wvbg};border:1px solid #ccc"/></td>
+      <td style="text-align:center;font-size:10px">${prodBadge(sz,sys)}</td>
+    </tr>`;
+  });
+  h+='</tbody></table>';
+  wrap.innerHTML=h;
+}
+
+function getTimings(){
+  const out={};
+  document.getElementById('timingTableWrap').querySelectorAll('tr[data-sz]').forEach(tr=>{
+    out[tr.dataset.sz]={
+      trad:mmssToMin(tr.querySelector('.t-t').value),
+      vic: mmssToMin(tr.querySelector('.t-v').value),
+      tw:  parseInt(tr.querySelector('.t-wt').value)||1,
+      vw:  parseInt(tr.querySelector('.t-wv').value)||1
+    };
+  });
+  return out;
+}
+
+/* ═══════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════ */
+function onBldgChange(){
+  const t=document.getElementById('bldgType').value;
+  const l=parseInt(document.getElementById('levels').value)||0;
+  document.getElementById('unitsGroup').style.display=(t==='lowrise'||l<=6)?'block':'none';
+}
+function onSystemChange(){ renderTimingTable(); buildRefTable(); }
+function toggleLeak(){
+  document.getElementById('leakPanel').style.display=
+    document.getElementById('showLeak').checked?'block':'none';
+}
+function showTab(name,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+function toggleZone(i){
+  const hd=document.getElementById('zh-'+i), bd=document.getElementById('zb-'+i);
+  const o=bd.classList.contains('open');
+  bd.classList.toggle('open',!o); hd.classList.toggle('open',!o);
+}
+function estUnits(lv){return lv>=30?10:lv>=20?9:lv>=12?8:lv>=7?6:4}
+
+/* ═══════════════════════════════════
+   SCHEDULE
+═══════════════════════════════════ */
+function buildSchedule(sys,levels,u,mTH,mTD){
+  const rows=[];
+  const hasD=sys.includes('domestic')||sys==='domestic';
+  const hasH=sys.includes('hydro');
+  const is4=sys.includes('hydro4');
+  const is2=sys.includes('hydro2');
+  const lF=Math.round(levels*.30), mF=Math.round(levels*.40), uF=levels-Math.round(levels*.30)-Math.round(levels*.40);
+  const V=2,T=3;
+
+  function a(zone,sz,prod,qty,formula,desc,isTee,isRed){
+    rows.push({zone,sz,prod,qty,formula,desc,isTee:!!isTee,isRed:!!isRed});
+  }
+
+  // ── WATER ENTRY ──
+  if(hasD){
+    a('WE','4"','807', 2*V+V+V,         '(2 iso BFV+check+reducer)×2',     'Cold water entry: isolation BFVs, check valve, reducer');
+    a('WE','3"','807', 2*V+2*V+V,       '(2+2 BFV+check)×2',               'DHW make-up & recirc return: 4× BFV, check');
+    a('WE','3"','807', T,                '1 tee×3',                          'DHW header tee',true);
+    a('WE','2½"','807',2*V+V+2*V,       '(2+1+2)×2',                       'PRV station: isolation valves, strainers');
+    a('WE','2"','807', 2*V+2*V,         '(2 BFV+2 check)×2',               'Pressure zone: BFVs, check valves');
+  }
+  if(hasH){
+    const mn=levels>=20?'8"':'6"';
+    a('WE',mn,'107v',  2*V+2*V+V,       '(2 BFV+2 flex+strainer)×2',       'DE tie-in: isolation BFVs, flex connectors, strainer');
+    if(mn==='8"'){
+      a('WE','8"','107v', T,            '1 tee×3',                          'Primary 8" header tee',true);
+      a('WE','6"','107v', V+2*V,        '(BFV+2 reducer)×2',               '6" isolation BFV + reducers');
+    } else {
+      a('WE','6"','107v', T+V,          '1 tee×3 + BFV×2',                 'Primary 6" header tee + isolation BFV',true);
+    }
+    a('WE','4"','107v', 2*V+2*V+2*V,   '(2 BFV+2 check+2 red)×2',         'Secondary headers: BFVs, checks, reducers');
+    a('WE','3"','107v', 2*V+V+T,        '(2 BFV+bal.valve)×2 + tee×3',     'Commissioning: BFVs, balancing valve, tee',true);
+  }
+
+  // ── DISTRIBUTION ──
+  if(hasD){
+    const f3=lF+mF, f2=uF;
+    // pipe joints
+    a('DP','3"','807', f3*2*2,  `${f3}×2 risers×2`,  `CW/HW riser joints — ${f3} floors`);
+    a('DP','2½"','807',f2*2*2,  `${f2}×2 risers×2`,  `CW/HW riser joints upper — ${f2} floors`);
+    a('DP','2"','807', levels*2, `${levels}×1 riser×2`, `Recirc riser joints — all ${levels} floors`);
+    // BFVs
+    a('DP','3"','807', f3*2*V,  `${f3}×2×BFV×2`,     `CW/HW riser BFVs — ${f3} floors`);
+    a('DP','2½"','807',f2*2*V,  `${f2}×2×BFV×2`,     `CW/HW riser BFVs upper`);
+    a('DP','2"','807', levels*V, `${levels}×BFV×2`,   `Recirc riser BFVs`);
+    // branch tees
+    a('DP','3"','807', f3*2*T,  `${f3}×2 risers×tee×3`,   `CW/HW branch tees — ${f3} floors`,true);
+    a('DP','2½"','807',f2*2*T,  `${f2}×2 risers×tee×3`,   `CW/HW branch tees upper`,true);
+    a('DP','2"','807', levels*T, `${levels}×tee×3`,         `Recirc branch tees`,true);
+    // branch reducers
+    a('DP','2½"','807',f3*2*V,  `${f3}×2 red×2`,   `Branch reducers 3"→2½" — ${f3} floors`,false,true);
+    a('DP','2"','807', (f2*2+levels*2)*V/2, `reducers×2`, `Branch reducers 2½"→2"`,false,true);
+    // elbows
+    a('DP','3"','807', f3*2*2*V,  `${f3}×2×2 elbows×2`, `Riser elbows — ${f3} floors`);
+    a('DP','2½"','807',f2*2*2*V,  `${f2}×2×2 elbows×2`, `Riser elbows upper`);
+  }
+  if(is4){
+    const R=4;
+    a('DP','6"','107v', lF*R*2,   `${lF}×${R}×2`, `4-pipe joints lower ${lF} floors`);
+    a('DP','4"','107v', mF*R*2,   `${mF}×${R}×2`, `4-pipe joints mid ${mF} floors`);
+    a('DP','3"','107v', uF*R*2,   `${uF}×${R}×2`, `4-pipe joints upper ${uF} floors`);
+    a('DP','6"','107v', lF*R*V,   `${lF}×${R}×BFV×2`, `4-pipe BFVs lower`);
+    a('DP','4"','107v', mF*R*V,   `${mF}×${R}×BFV×2`, `4-pipe BFVs mid`);
+    a('DP','3"','107v', uF*R*V,   `${uF}×${R}×BFV×2`, `4-pipe BFVs upper`);
+    a('DP','6"','107v', lF*R*T,   `${lF}×${R}×tee×3`, `4-pipe branch tees lower`,true);
+    a('DP','4"','107v', mF*R*T,   `${mF}×${R}×tee×3`, `4-pipe branch tees mid`,true);
+    a('DP','3"','107v', uF*R*T,   `${uF}×${R}×tee×3`, `4-pipe branch tees upper`,true);
+    a('DP','6"','107v', R*V,      `${R}×2`, `Inline reducer 6"→4"`);
+    a('DP','4"','107v', R*V,      `${R}×2`, `Inline reducer 4"→3"`);
+    a('DP','6"','107v', lF*R*2*V, `${lF}×${R}×2 elbows×2`, `4-pipe elbows lower`);
+    a('DP','4"','107v', mF*R*2*V, `${mF}×${R}×2 elbows×2`, `4-pipe elbows mid`);
+    a('DP','3"','107v', uF*R*2*V, `${uF}×${R}×2 elbows×2`, `4-pipe elbows upper`);
+    a('DP','2½"','107v', levels*R*V, `${levels}×${R}×BFV×2`, `Branch header BFVs`);
+    a('DP','2½"','107v', levels*R*T, `${levels}×${R}×tee×3`, `Branch header tees`,true);
+    a('DP','6"','107v',  lF*R*V, `${lF}×${R}×2`, `Branch reducers 6"→2½" lower`,false,true);
+    a('DP','4"','107v',  mF*R*V, `${mF}×${R}×2`, `Branch reducers 4"→2½" mid`,false,true);
+    a('DP','3"','107v',  uF*R*V, `${uF}×${R}×2`, `Branch reducers 3"→2½" upper`,false,true);
+  }
+  if(is2){
+    const R=2;
+    a('DP','6"','107v', lF*R*2, `${lF}×${R}×2`, `2-pipe joints lower`);
+    a('DP','4"','107v', mF*R*2, `${mF}×${R}×2`, `2-pipe joints mid`);
+    a('DP','3"','107v', uF*R*2, `${uF}×${R}×2`, `2-pipe joints upper`);
+    a('DP','6"','107v', lF*R*V, `${lF}×${R}×BFV×2`, `2-pipe BFVs lower`);
+    a('DP','4"','107v', mF*R*V, `${mF}×${R}×BFV×2`, `2-pipe BFVs mid`);
+    a('DP','3"','107v', uF*R*V, `${uF}×${R}×BFV×2`, `2-pipe BFVs upper`);
+    a('DP','6"','107v', lF*R*T, `${lF}×${R}×tee×3`, `2-pipe branch tees lower`,true);
+    a('DP','4"','107v', mF*R*T, `${mF}×${R}×tee×3`, `2-pipe branch tees mid`,true);
+    a('DP','3"','107v', uF*R*T, `${uF}×${R}×tee×3`, `2-pipe branch tees upper`,true);
+    a('DP','6"','107v', R*V,    `${R}×2`, `Inline reducer 6"→4"`);
+    a('DP','4"','107v', R*V,    `${R}×2`, `Inline reducer 4"→3"`);
+    a('DP','6"','107v', lF*R*2*V, `${lF}×${R}×2 elbows×2`, `2-pipe elbows lower`);
+    a('DP','4"','107v', mF*R*2*V, `${mF}×${R}×2 elbows×2`, `2-pipe elbows mid`);
+    a('DP','3"','107v', uF*R*2*V, `${uF}×${R}×2 elbows×2`, `2-pipe elbows upper`);
+    a('DP','2"','107v', levels*R*V, `${levels}×${R}×BFV×2`, `Branch header BFVs`);
+    a('DP','2"','107v', levels*R*T, `${levels}×${R}×tee×3`, `Branch header tees`,true);
+    a('DP','6"','107v', lF*R*V, `${lF}×${R}×2`, `Branch reducers 6"→2" lower`,false,true);
+    a('DP','4"','107v', mF*R*V, `${mF}×${R}×2`, `Branch reducers 4"→2" mid`,false,true);
+    a('DP','3"','107v', uF*R*V, `${uF}×${R}×2`, `Branch reducers 3"→2" upper`,false,true);
+  }
+
+  // ── MECH ROOM ──
+  const tall=levels>=30, mid=levels>=15;
+  if(hasD){
+    const nP=tall?3:2;
+    a('MR','4"','807', nP*(V+V+V+V),  `${nP}×(BFV+BFV+check+flex)×2`, `Domestic pumps (${nP}×): BFVs, check, flex`);
+    a('MR','4"','807', V+T+V,          'BFV×2+tee×3+red×2',             'Pump common header: BFV, tee, reducer',true);
+    a('MR','3"','807', 2*V+2*V+V,      '(2+2 BFV+check)×2',             'DHW heater: BFVs, check valve');
+    a('MR','3"','807', T,               '1 tee×3',                       'DHW header tee',true);
+    a('MR','3"','807', 3*V,             '3 nozzles×2',                   'DHW storage tank connections');
+    a('MR','2½"','807', 2*V+2*V+V,     '(2+2+1)×2',                     'PRV station: isolation & bypass valves');
+    a('MR','2½"','807', T+2*V,         'tee×3+2 strainers×2',           'PRV tee + strainers',true);
+    a('MR','2"','807', 4*V,            '4 items×2',                      'Recirc pump: suction, discharge, check, strainer');
+    a('MR','2"','807', T+V+2*V,        'tee×3+BFV×2+2 red×2',           'Recirc header: tee, BFV, reducers',true);
+  }
+  if(hasH){
+    const bg=tall?'10"':mid?'8"':'6"';
+    const nP=tall?3:2, nS=tall?4:2;
+    a('MR',bg,'107v', nP*(V+V+V+V)*2, `${nP}×16 couplings`, `Primary chiller/HX (${nP}×): BFVs, checks, flex, strainers`);
+    a('MR',bg,'107v', nP*(V+V+V+V),   `${nP}×8 couplings`,  `Primary pumps (${nP}×): suction BFV, discharge BFV, check, flex`);
+    a('MR',bg,'107v', T+2*V+V,         'tee×3+2 red×2+BFV×2', 'Primary header: tee, reducers, BFV',true);
+    if(bg!=='6"') a('MR','6"','107v', 2*V+T, '2 red×2+tee×3', '6" step-down: reducers + tee',true);
+    a('MR','6"','107v', tall?2*V+T+V:2*V+V, tall?'2 BFV+tee+valve':'2 BFV+valve', 'Buffer tank connections',tall?true:false);
+    a('MR','4"','107v', nS*(V+V+V+V), `${nS}×8 couplings`, `Secondary pumps (${nS}×): BFVs, check, flex`);
+    a('MR','4"','107v', nS*T+2*V+2*V, `${nS} tees×3+BFVs+reds`, 'Secondary headers: tees, BFVs, reducers',true);
+    if(tall) a('MR','4"','107v', 2*V+2*V+2*V, '(2+2+2)×2', 'HX secondary: BFVs, checks, flexes');
+    a('MR','3"','107v', nS*(V+V)+2*T, `${nS} BFV pairs+2 tees×3`, 'Secondary branch: BFV pairs + tees',true);
+    a('MR','2½"','107v', 2*V+2*V+T,   '(2+2)×2+tee×3', 'Expansion vessel: BFVs, fill/drain, tee',true);
+    a('MR','2"','107v',  2*V+T+2*V,   '2×2+tee×3+2×2', 'Chemical dosing: isolations, tee, flow meters',true);
+  }
+
+  // Apply mech tee zeroing
+  let elD=0, elH=0;
+  rows.forEach(r=>{
+    const isH=r.prod==='107v', isD=r.prod==='807';
+    if(r.isTee){
+      if(isH&&mTH){elH++;r.qty=0;}
+      if(isD&&mTD){elD++;r.qty=0;}
+    }
+    if(r.isRed){
+      if(isH&&mTH) r.qty=0;
+      if(isD&&mTD) r.qty=0;
+    }
+  });
+
+  return{rows,elD,elH};
+}
+
+/* ═══════════════════════════════════
+   CALCULATE
+═══════════════════════════════════ */
+function calculate(){
+  const bldgType=document.getElementById('bldgType').value;
+  const levels=parseInt(document.getElementById('levels').value)||20;
+  const sys=document.getElementById('pipeSystem').value;
+  const burnRate=parseFloat(document.getElementById('burnRate').value)||75;
+  const mTH=document.getElementById('mechTeeHydro').checked;
+  const mTD=document.getElementById('mechTeeDom').checked;
+  const showLeak=document.getElementById('showLeak').checked;
+  const leakCost=parseFloat(document.getElementById('leakCost').value)||8500;
+  const leakTrad=parseFloat(document.getElementById('leakTrad').value)||10;
+  const leakVic=parseFloat(document.getElementById('leakVic').value)||1;
+  const leakPrem=parseFloat(document.getElementById('leakPrem').value)||10;
+
+  const unitsIn=parseInt(document.getElementById('unitsFloor').value)||0;
+  const isLow=bldgType==='lowrise'||levels<=6;
+  const units=isLow&&unitsIn>0?unitsIn:estUnits(levels);
+
+  const TIM=getTimings();
+  const{rows,elD,elH}=buildSchedule(sys,levels,units,mTH,mTD);
+
+  const ZONES=['WE','DP','MR'];
+  const ZL={WE:'Water Entry Room',DP:'Distribution Piping',MR:'Mechanical Room'};
+  const ZC={WE:'we',DP:'dp',MR:'mr'};
+  const ZI={WE:'🚰',DP:'🏗️',MR:'⚙️'};
+
+  let gQty=0,gTrad=0,gVic=0;
+
+  const zoneData=ZONES.map(zone=>{
+    const zr=rows.filter(r=>r.zone===zone);
+    const map={};
+    zr.forEach(r=>{
+      const k=`${r.sz}|${r.prod}`;
+      if(!map[k]) map[k]={sz:r.sz,prod:r.prod,qty:0,descs:[],fmls:[]};
+      map[k].qty+=r.qty;
+      if(r.qty>0){map[k].descs.push(r.desc);map[k].fmls.push(r.formula);}
+    });
+    const agg=ALL_SZ.flatMap(s=>['807','107v'].map(p=>map[`${s}|${p}`]).filter(Boolean));
+    let zQ=0,zT=0,zV=0;
+    const rd=agg.map(r=>{
+      const t=TIM[r.sz]||{trad:2.5,vic:.45,tw:1,vw:1};
+      const tradM=r.qty*t.trad*t.tw;
+      const vicM=r.qty*t.vic*t.vw;
+      zQ+=r.qty;zT+=tradM;zV+=vicM;
+      return{...r,tradM,vicM,saveM:tradM-vicM,tw:t.tw,vw:t.vw};
+    });
+    gQty+=zQ;gTrad+=zT;gVic+=zV;
+    return{zone,rd,zQ,zTH:zT/60,zVH:zV/60,zSH:(zT-zV)/60};
+  });
+
+  const tradH=gTrad/60, vicH=gVic/60, saveH=tradH-vicH;
+  const saveD=saveH*burnRate;
+  const savePct=gTrad>0?((gTrad-gVic)/gTrad*100).toFixed(0):0;
+  const tradProb=(leakTrad+leakPrem)/100, vicProb=leakVic/100;
+  const tradLeak=showLeak?gQty*tradProb*leakCost:0;
+  const vicLeak=showLeak?gQty*vicProb*leakCost:0;
+  const leakSave=tradLeak-vicLeak;
+  const totalSave=saveD+leakSave;
+
+  const SYS_LBL={domestic:'Domestic Only',hydro4:'4-Pipe Hydronic',hydro2:'2-Pipe Hydronic',domestic_hydro4:'Domestic + 4-Pipe Hydronic',domestic_hydro2:'Domestic + 2-Pipe Hydronic'};
+  const bldgLbl=isLow?`Low-Rise — ${levels} storeys, ${units} units/floor`:`High-Rise — ${levels} storeys`;
+
+  // ── RESULTS HTML ──
+  let r=`
+  <div style="margin-bottom:12px">
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--or);margin-bottom:2px">Project Estimate</div>
+    <div style="font-size:12px;color:var(--g60)"><strong style="color:var(--bk)">${bldgLbl}</strong> · ${SYS_LBL[sys]} · <strong>${fmt$(burnRate)}/hr/worker</strong></div>
+  </div>
+
+  <div class="leg">
+    <div class="leg-i"><span class="tag t107">107V</span> Hydronic</div>
+    <div class="leg-i"><span class="tag t807">807</span> Domestic</div>
+    <div class="leg-i"><span class="tag ttrd">Trad</span> Competitor 2-bolt</div>
+    ${mTH||mTD?`<div class="leg-i"><span class="tag tmch">Mech Tee</span> Tee+couplings removed</div>`:''}
+  </div>`;
+
+  if(mTH||mTD){
+    r+=`<div class="mch-call"><strong>Mechanical Outlet Tees Active</strong>
+    ${mTD&&elD>0?`<b>Domestic:</b> ${elD} tees eliminated (tee fitting + 3 couplings + reducer removed each). `:''}
+    ${mTH&&elH>0?`<b>Hydronic:</b> ${elH} tees eliminated (tee fitting + 3 couplings + branch reducer removed each).`:''}
+    </div>`;
+  }
+
+  r+=`<div class="cards">
+    <div class="card"><div class="card-lbl">Total Couplings</div><div class="card-val">${gQty.toLocaleString()}</div><div class="card-sub">estimated units</div></div>
+    <div class="card"><div class="card-lbl">Traditional Labour</div><div class="card-val">${fmtH(tradH)}</div><div class="card-sub">incl. multi-worker</div></div>
+    <div class="card"><div class="card-lbl">Victaulic Labour</div><div class="card-val" style="color:var(--or)">${fmtH(vicH)}</div><div class="card-sub">107V + 807</div></div>
+    <div class="card grn"><div class="card-lbl">${showLeak?'Total Savings':'Labour Savings'}</div><div class="card-val">${fmt$(totalSave/1000)}k</div><div class="card-sub">${showLeak?'labour + leak risk':'labour only'}</div></div>
+  </div>`;
+
+  r+=`<div class="sbar"><h2>💰 Labour Savings — Victaulic vs. Traditional</h2>
+    <div class="sb-grid">
+      <div><div class="sb-lbl">Hours Saved</div><div class="sb-val">${fmtH(saveH)}</div><div class="sb-sub">${savePct}% fewer hours</div></div>
+      <div><div class="sb-lbl">Labour Savings</div><div class="sb-val">${fmt$(saveD)}</div><div class="sb-sub">@ ${fmt$(burnRate)}/hr/worker</div></div>
+      <div><div class="sb-lbl">Traditional</div><div class="sb-val">${fmtH(tradH)}</div><div class="sb-sub">incl. 2-worker installs</div></div>
+      <div><div class="sb-lbl">Victaulic</div><div class="sb-val" style="color:var(--or)">${fmtH(vicH)}</div><div class="sb-sub">1 worker default</div></div>
+    </div>
+  </div>`;
+
+  if(showLeak){
+    r+=`<div class="leak-block"><h2>⚠️ Leak Risk Cost</h2>
+      <div class="leak-grid">
+        <div><div class="lk-lbl">Trad Expected Leaks</div><div class="lk-val">${(gQty*tradProb).toFixed(1)}</div><div class="lk-sub">${(tradProb*100).toFixed(1)}% per coupling</div></div>
+        <div><div class="lk-lbl">Trad Risk Cost</div><div class="lk-val">${fmt$(tradLeak)}</div><div class="lk-sub">${gQty.toLocaleString()}×${(tradProb*100).toFixed(1)}%×${fmt$(leakCost)}</div></div>
+        <div><div class="lk-lbl">Victaulic Leaks</div><div class="lk-val good">${(gQty*vicProb).toFixed(1)}</div><div class="lk-sub">${vicProb*100}% per coupling</div></div>
+        <div><div class="lk-lbl">Risk Savings</div><div class="lk-val good">${fmt$(leakSave)}</div><div class="lk-sub">risk cost avoided</div></div>
+      </div>
+      <div class="leak-form"><strong>Formula:</strong> Couplings×Probability×Repair — Trad=${leakTrad}%+${leakPrem}%=<strong>${(tradProb*100).toFixed(1)}%</strong> · Vic=<strong>${vicProb*100}%</strong> · <strong>Combined Savings=${fmt$(totalSave)}</strong></div>
+    </div>`;
+  }
+
+  // Grand total by size (no zone breakout on results tab)
+  const allAgg={};
+  rows.forEach(r2=>{
+    const k=`${r2.sz}|${r2.prod}`;
+    if(!allAgg[k]) allAgg[k]={sz:r2.sz,prod:r2.prod,qty:0};
+    allAgg[k].qty+=r2.qty;
+  });
+  const gRows=ALL_SZ.flatMap(s=>['807','107v'].map(p=>allAgg[`${s}|${p}`]).filter(Boolean)).map(row=>{
+    const t=TIM[row.sz]||{trad:2.5,vic:.45,tw:1,vw:1};
+    return{...row,tw:t.tw,vw:t.vw,
+      tH:row.qty*t.trad*t.tw/60,
+      vH:row.qty*t.vic*t.vw/60,
+      sH:row.qty*(t.trad*t.tw-t.vic*t.vw)/60};
+  });
+
+  r+=`<div class="grand-wrap">
+    <div class="grand-head">Grand Total — All Zones by Size</div>
+    <table class="ct">
+      <thead><tr>
+        <th style="width:48px">Size</th><th style="width:72px">Product</th>
+        <th class="r" style="width:56px">Qty</th>
+        <th class="c" style="width:36px">W<small><br>Trd</small></th>
+        <th class="c" style="width:36px">W<small><br>Vic</small></th>
+        <th class="r">Trad Hrs</th><th class="r">Vic Hrs</th><th class="r">Saved</th><th class="r">$ Saved</th>
+      </tr></thead>
+      <tbody>
+      ${gRows.map(row=>`<tr>
+        <td class="ct-sz">${row.sz}</td>
+        <td><span class="tag ${row.prod==='807'?'t807':'t107'}">${row.prod==='807'?'Style 807':'Style 107V'}</span></td>
+        <td class="r">${row.qty.toLocaleString()}</td>
+        <td class="c" style="font-weight:700;color:${row.tw>=2?'var(--g60)':'var(--g40)'}">${row.tw}</td>
+        <td class="c" style="font-weight:700;color:${row.vw>=2?'var(--or)':'var(--g40)'}">${row.vw}</td>
+        <td class="r">${row.tH.toFixed(1)}</td>
+        <td class="ct-vic r">${row.vH.toFixed(1)}</td>
+        <td class="ct-save r">${row.sH.toFixed(1)}</td>
+        <td class="ct-save r">${fmt$(row.sH*burnRate)}</td>
+      </tr>`).join('')}
+      </tbody>
+      <tfoot><tr class="ct-foot" style="border-top:2px solid var(--or)">
+        <td colspan="2" style="font-size:9px;text-transform:uppercase;padding:8px 7px">PROJECT TOTAL</td>
+        <td class="r" style="font-size:14px;font-weight:900;padding:8px 7px">${gQty.toLocaleString()}</td>
+        <td colspan="2"></td>
+        <td class="r" style="font-size:13px;padding:8px 7px">${Math.round(tradH).toLocaleString()} hrs</td>
+        <td style="text-align:right;font-size:13px;font-weight:700;color:var(--or);padding:8px 7px">${Math.round(vicH).toLocaleString()} hrs</td>
+        <td style="text-align:right;font-size:13px;font-weight:700;color:var(--gr);padding:8px 7px">${Math.round(saveH).toLocaleString()} hrs</td>
+        <td style="text-align:right;font-size:13px;font-weight:700;color:var(--gr);padding:8px 7px">${fmt$(saveD)}</td>
+      </tr></tfoot>
+    </table>
+  </div>`;
+
+  r+=`<div class="notes"><strong>Methodology:</strong> Full grooved system — every valve end (×2), tee (×3), elbow (×2), reducer (×2) counted. Min size 2" (sub-2" = press/thread). ${mTH||mTD?'Mech outlet tees: branch tees + paired reducers zeroed. ':''}Risers zone by floor band (lower 30% / mid 40% / upper 30%). Hydronic FCU = press/thread. Times anchored to field data (4" trad=2:30, 8" trad=6:05). <em>Estimates only — verify against drawings.</em></div>`;
+
+  document.getElementById('tab-results').innerHTML=r;
+
+  // ── MATH TAB ──
+  renderMathTab(rows,sys,levels,units,mTH,mTD,TIM);
+
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultsWrap').style.display='block';
+  showTab('results',document.querySelector('.tab-btn'));
+}
+
+/* ═══════════════════════════════════
+   MATH TAB
+═══════════════════════════════════ */
+function renderMathTab(rows,sys,levels,units,mTH,mTD,TIM){
+  const ZL={WE:'Water Entry Room',DP:'Distribution Piping',MR:'Mechanical Room'};
+  const ZI={WE:'🚰',DP:'🏗️',MR:'⚙️'};
+  const lF=Math.round(levels*.30),mF=Math.round(levels*.40),uF=levels-Math.round(levels*.30)-Math.round(levels*.40);
+
+  let h=`<div style="margin-bottom:12px;font-size:12px;color:var(--g60);line-height:1.7;padding:12px;background:var(--wh);border:1px solid var(--g15);border-radius:2px">
+    <strong style="color:var(--bk)">How to read this tab:</strong> Every line item feeding the coupling count is shown with its formula and quantity. Quantities in yellow fields are editable. Rows showing <em>0 — mech tee</em> have been zeroed by the mechanical outlet tee option.
+  </div>`;
+
+  let grandTotal=0;
+  ['WE','DP','MR'].forEach(zone=>{
+    const zr=rows.filter(r=>r.zone===zone);
+    if(!zr.length) return;
+    const zTot=zr.reduce((s,r)=>s+r.qty,0);
+    grandTotal+=zTot;
+
+    h+=`<div class="math-sec">
+      <div class="math-head">${ZI[zone]} ${ZL[zone]}<span>Zone total: <strong style="color:var(--or)">${zTot.toLocaleString()}</strong> couplings</span></div>
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+      <table class="math-tbl">
+        <thead><tr>
+          <th style="width:48px">Size</th><th style="width:64px">Product</th>
+          <th>Description</th><th style="width:180px">Formula</th>
+          <th class="r" style="width:80px">Qty</th>
+        </tr></thead>
+        <tbody>`;
+
+    const bySz={};
+    ALL_SZ.forEach(s=>{bySz[s]=zr.filter(r=>r.sz===s)});
+    ALL_SZ.forEach(sz=>{
+      const sr=bySz[sz];
+      if(!sr||!sr.length) return;
+      const st=sr.reduce((s,r)=>s+r.qty,0);
+      h+=`<tr class="math-grp"><td colspan="4">${sz} pipe</td><td class="r">${st.toLocaleString()}</td></tr>`;
+      sr.forEach((row,i)=>{
+        const uid=`m_${zone}_${sz.replace(/[^\w]/g,'_')}_${i}`;
+        const zeroed=(row.isTee||row.isRed)&&row.qty===0;
+        const qField=zeroed
+          ?'<span class="ct-zero">0 — mech tee</span>'
+          :`<input type="number" id="${uid}" value="${row.qty}" min="0" max="9999" style="width:68px;padding:3px 5px;font-size:11px;text-align:right;border:1px solid #ccc;border-radius:2px;background:#fffde7"/>`;
+        h+=`<tr>
+          <td></td>
+          <td><span class="tag ${row.prod==='807'?'t807':'t107'}">${row.prod==='807'?'807':'107V'}</span></td>
+          <td class="ct-desc">${row.desc}</td>
+          <td style="font-size:10px;color:var(--g60);font-family:monospace">${row.formula}</td>
+          <td class="r">${qField}</td>
+        </tr>`;
+      });
+    });
+
+    h+=`</tbody>
+        <tfoot><tr class="math-tot">
+          <td colspan="4" style="padding:6px 8px;font-size:9px;text-transform:uppercase;letter-spacing:.8px">Zone Total</td>
+          <td class="r" style="font-size:14px;padding:6px 8px;color:var(--or)">${zTot.toLocaleString()}</td>
+        </tr></tfoot>
+      </table>
+      </div>
+    </div>`;
+  });
+
+  h+=`<div style="background:var(--bk);color:var(--wh);padding:12px 16px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;border-radius:2px">
+    <span>GRAND TOTAL</span>
+    <span style="color:var(--or);font-size:20px">${grandTotal.toLocaleString()} couplings</span>
+  </div>`;
+
+  h+=`<div class="notes"><strong>Legend:</strong> V=2 (valve/fitting ends) · T=3 (tee ends) · BFV=Butterfly Valve · R=risers ·
+    Floor zones: lower ${lF} / mid ${mF} / upper ${uF} floors · Units/floor: ${units} ·
+    ${mTH?'Hydronic mech tees active. ':''}${mTD?'Domestic mech tees active.':''}
+  </div>`;
+
+  document.getElementById('tab-math').innerHTML=h;
+}
+
+/* ═══════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',function(){
+  onBldgChange();
+  renderTimingTable();
+  buildRefTable();
+  attachSliders();
+});
+</script>
+</body>
+</html>
